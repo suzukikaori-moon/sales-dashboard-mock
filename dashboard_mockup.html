@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>サマリーダッシュボード</title>
+<style>
+  :root{
+    --bg:#F4F5F7;
+    --card:#FFFFFF;
+    --border:#E3E5E9;
+    --text-primary:#181B23;
+    --text-secondary:#6B7280;
+    --text-muted:#9CA3AF;
+
+    /* Brand palette */
+    --blue1:#1660AF;   /* primary brand blue */
+    --blue2:#00AFE8;   /* light blue - for graphs */
+    --blue3:#00B4BB;   /* teal accent */
+    --orange:#F1912E;  /* attention orange */
+    --black:#000000;
+
+    --up:var(--blue1);
+    --up-bg:#E9F1FA;
+    --down:var(--orange);
+    --down-bg:#FDF1E4;
+    --gray-block:#C7CAD1;
+
+    /* region heatmap ramp (single hue, light -> dark) */
+    --region-1:#1660AF;
+    --region-2:#3D7DC0;
+    --region-3:#639BD3;
+    --region-4:#96BEE3;
+    --region-5:#D3E5F5;
+
+    --biz-1:#1660AF;
+    --biz-2:#00AFE8;
+    --biz-3:#00B4BB;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    padding:32px;
+    background:var(--bg);
+    font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic","Segoe UI",sans-serif;
+    color:var(--text-primary);
+  }
+  h1.page-title{
+    font-size:20px;
+    font-weight:600;
+    margin:0 0 4px;
+  }
+  p.page-sub{
+    font-size:13px;
+    color:var(--text-muted);
+    margin:0 0 24px;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+    max-width:1180px;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:20px 22px;
+    display:flex;
+    flex-direction:column;
+  }
+  .card-title{
+    font-size:13px;
+    font-weight:600;
+    color:var(--text-secondary);
+    margin:0 0 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .card-title .badge{
+    font-size:11px;
+    font-weight:500;
+    color:var(--text-muted);
+    background:var(--bg);
+    padding:2px 8px;
+    border-radius:20px;
+  }
+
+  /* ---- Card 1 : Headline metric ---- */
+  .metric-main{
+    font-size:38px;
+    font-weight:700;
+    line-height:1.1;
+    margin:0 0 2px;
+    letter-spacing:-0.5px;
+    color:var(--blue1);
+  }
+  .metric-label{
+    font-size:12px;
+    color:var(--text-muted);
+    margin:0 0 16px;
+  }
+  .metric-sub-row{
+    display:flex;
+    gap:10px;
+    margin-bottom:18px;
+  }
+  .metric-sub{
+    flex:1;
+    background:var(--bg);
+    border-radius:8px;
+    padding:8px 12px;
+  }
+  .metric-sub .k{
+    font-size:11px;
+    color:var(--text-muted);
+    margin:0 0 2px;
+  }
+  .metric-sub .v{
+    font-size:15px;
+    font-weight:600;
+    margin:0;
+  }
+  .v.pos{color:var(--up);}
+  .v.neg{color:var(--down);}
+  .spark-wrap{
+    height:110px;
+    margin-top:auto;
+  }
+
+  /* ---- Card 2 : composition ---- */
+  .comp-section{margin-bottom:14px;}
+  .comp-section:last-child{margin-bottom:0;}
+  .comp-heading{
+    font-size:12px;
+    font-weight:600;
+    color:var(--text-secondary);
+    margin:0 0 8px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .comp-heading .hint{
+    font-size:10.5px;
+    font-weight:400;
+    color:var(--text-muted);
+  }
+  .treemap{
+    display:flex;
+    gap:3px;
+    height:190px;
+    overflow:hidden;
+  }
+  .tm-block{
+    border-radius:6px;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-end;
+    padding:6px 8px;
+    color:#fff;
+    min-width:0;
+    min-height:0;
+    overflow:hidden;
+    box-sizing:border-box;
+    transition:filter .15s ease;
+  }
+  .tm-block.clickable{
+    cursor:pointer;
+    position:relative;
+  }
+  .tm-block.clickable:hover{
+    filter:brightness(1.06);
+  }
+  .tm-block .name{
+    font-size:11.5px;
+    font-weight:600;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    display:flex;
+    align-items:center;
+    gap:4px;
+  }
+  .tm-block .pct{
+    font-size:11px;
+    opacity:0.9;
+  }
+  .tm-col{
+    display:flex;
+    flex-direction:column;
+    gap:3px;
+  }
+  .chevron{
+    font-size:10px;
+    transition:transform .15s ease;
+    display:inline-block;
+  }
+  .chevron.open{transform:rotate(180deg);}
+
+  .drilldown{
+    max-height:0;
+    overflow:hidden;
+    transition:max-height .2s ease;
+  }
+  .drilldown.open{
+    max-height:120px;
+    margin-top:10px;
+  }
+  .drilldown-label{
+    font-size:11px;
+    color:var(--text-muted);
+    margin:0 0 6px;
+  }
+  .drilldown .treemap{
+    height:56px;
+  }
+
+  /* ---- Card 3: waterfall ---- */
+  .wf-wrap{
+    position:relative;
+    height:230px;
+    margin-top:4px;
+  }
+  .wf-note{
+    font-size:11px;
+    color:var(--text-muted);
+    margin-top:10px;
+  }
+
+  /* ---- Card 4: top movers ---- */
+  .movers-cols{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+  }
+  .movers-col-title{
+    font-size:12px;
+    font-weight:600;
+    margin:0 0 4px;
+  }
+  .movers-col-title.up{color:var(--up);}
+  .movers-col-title.down{color:var(--down);}
+  .movers-col-total{
+    font-size:11px;
+    color:var(--text-muted);
+    margin:0 0 10px;
+  }
+  .mover-row{
+    margin-bottom:9px;
+  }
+  .mover-row:last-child{margin-bottom:0;}
+  .mover-top-line{
+    display:flex;
+    justify-content:space-between;
+    font-size:12px;
+    margin-bottom:3px;
+  }
+  .mover-name{font-weight:500;}
+  .mover-amount{font-weight:600;}
+  .mover-amount.pos{color:var(--up);}
+  .mover-amount.neg{color:var(--down);}
+  .bar-track{
+    height:6px;
+    background:var(--bg);
+    border-radius:4px;
+    overflow:hidden;
+  }
+  .bar-fill{
+    height:100%;
+    border-radius:4px;
+  }
+  .bar-fill.up{background:var(--up);}
+  .bar-fill.down{background:var(--down);}
+  .mover-share{
+    font-size:10.5px;
+    color:var(--text-muted);
+    margin-top:2px;
+  }
+</style>
+</head>
+<body>
+
+<h1 class="page-title">サマリーダッシュボード</h1>
+<p class="page-sub">2026年7月実績</p>
+
+<div class="grid">
+
+  <!-- Card 1: Headline ARR + LTM PSR -->
+  <div class="card">
+    <p class="card-title">ARR + LTM PSR <span class="badge">当月</span></p>
+    <p class="metric-main">¥124.8億</p>
+    <p class="metric-label">2026年6月末時点</p>
+    <div class="metric-sub-row">
+      <div class="metric-sub">
+        <p class="k">MoM（前月比）</p>
+        <p class="v pos">+3.2%</p>
+      </div>
+      <div class="metric-sub">
+        <p class="k">YoY（前年同月比）</p>
+        <p class="v pos">+18.4%</p>
+      </div>
+    </div>
+    <div class="spark-wrap">
+      <canvas id="sparkChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Card 2: Composition -->
+  <div class="card">
+    <p class="card-title">構成比（地域別ヒートマップ）<span class="badge">当月</span></p>
+
+    <div class="comp-section">
+      <p class="comp-heading">地域別 <span class="hint">日本ブロックをクリックすると事業別内訳を表示</span></p>
+      <div class="treemap">
+        <div class="tm-block clickable" id="japanBlock" style="flex:84;background:var(--region-1);" onclick="toggleDrilldown()">
+          <div class="name">日本 <i class="chevron" id="chevronIcon">▾</i></div>
+          <div class="pct">84%</div>
+        </div>
+        <div class="tm-col" style="flex:16;">
+          <div class="tm-block" style="flex:0 0 54px;background:var(--region-2);">
+            <div class="name">US</div><div class="pct">6%</div>
+          </div>
+          <div class="tm-block" style="flex:0 0 50px;background:var(--region-3);">
+            <div class="name">APAC</div><div class="pct">5%</div>
+          </div>
+          <div class="tm-block" style="flex:0 0 41px;background:var(--region-4);">
+            <div class="name">Thailand</div><div class="pct">3%</div>
+          </div>
+          <div class="tm-block" style="flex:0 0 36px;background:var(--region-5);color:#1660AF;">
+            <div class="name">UK</div><div class="pct">2%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="drilldown" id="drilldownPanel">
+        <p class="drilldown-label">日本の売上 事業別内訳</p>
+        <div class="treemap">
+          <div class="tm-block" style="flex:55;background:var(--biz-1);">
+            <div class="name">プロダクトA (Core)</div><div class="pct">55%</div>
+          </div>
+          <div class="tm-block" style="flex:25;background:var(--biz-2);">
+            <div class="name">プロダクトB (Analytics)</div><div class="pct">25%</div>
+          </div>
+          <div class="tm-block" style="flex:20;background:var(--biz-3);">
+            <div class="name">Prof. Service</div><div class="pct">20%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 3: Waterfall -->
+  <div class="card">
+    <p class="card-title">ARR増減ウォーターフォール<span class="badge">前月 → 当月</span></p>
+    <div class="wf-wrap">
+      <canvas id="waterfallChart"></canvas>
+    </div>
+    <p class="wf-note">単位：億円　※Y軸は118億円から表示（増減を見やすくするための拡大表示）</p>
+  </div>
+
+  <!-- Card 4: Top movers -->
+  <div class="card">
+    <p class="card-title">当月 売上変動 Top5取引</p>
+    <div class="movers-cols">
+      <div>
+        <p class="movers-col-title up">売上アップ Top5</p>
+        <p class="movers-col-total">全体アップ合計 ¥8.0億中の構成比</p>
+        <div id="upMovers"></div>
+      </div>
+      <div>
+        <p class="movers-col-title down">売上ダウン Top5</p>
+        <p class="movers-col-total">全体ダウン合計 ¥4.1億中の構成比</p>
+        <div id="downMovers"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+<script>
+Chart.register(ChartDataLabels);
+
+// ---------- Card 2: drilldown toggle ----------
+function toggleDrilldown(){
+  const panel = document.getElementById('drilldownPanel');
+  const chevron = document.getElementById('chevronIcon');
+  panel.classList.toggle('open');
+  chevron.classList.toggle('open');
+}
+
+// ---------- Card 1: sparkline (直近36ヶ月) ----------
+const monthsCount = 36;
+const sparkLabels = [];
+const sparkValues = [];
+{
+  const endVal = 124.8;
+  const startVal = 68.4;
+  const growth = Math.pow(endVal / startVal, 1 / (monthsCount - 1));
+  let d = new Date(2026, 5, 1); // 2026年6月
+  d.setMonth(d.getMonth() - (monthsCount - 1));
+  let v = startVal;
+  for (let i = 0; i < monthsCount; i++) {
+    const yy = String(d.getFullYear()).slice(2);
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    sparkLabels.push(`${yy}/${mm}`);
+    const noise = Math.sin(i * 0.7) * 1.1;
+    sparkValues.push(i === monthsCount - 1 ? endVal : +(v + noise).toFixed(1));
+    v *= growth;
+    d.setMonth(d.getMonth() + 1);
+  }
+}
+
+new Chart(document.getElementById('sparkChart'), {
+  type: 'bar',
+  data: {
+    labels: sparkLabels,
+    datasets: [{
+      data: sparkValues,
+      backgroundColor: '#00AFE8',
+      borderRadius: 2,
+      barPercentage: 0.75,
+      categoryPercentage: 0.9
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { enabled: true }, datalabels: { display: false } },
+    scales: {
+      x: {
+        ticks: {
+          autoSkip: true,
+          maxTicksLimit: 12,
+          font: { size: 9.5 },
+          maxRotation: 45,
+          minRotation: 45,
+          color: '#9CA3AF'
+        },
+        grid: { display: false }
+      },
+      y: { display: false }
+    }
+  }
+});
+
+// ---------- Card 3: waterfall (existing維持 removed, y-axis zoomed to elongate deltas) ----------
+const wfLabels = ['前月末','新規','アップセル','ダウンセル','解約','当月末'];
+const wfRanges = [
+  [0, 120.9],
+  [120.9, 125.7],
+  [125.7, 128.9],
+  [127.1, 128.9],
+  [124.8, 127.1],
+  [0, 124.8]
+];
+const wfColors = ['#C7CAD1','#1660AF','#1660AF','#F1912E','#F1912E','#C7CAD1'];
+
+new Chart(document.getElementById('waterfallChart'), {
+  type: 'bar',
+  data: {
+    labels: wfLabels,
+    datasets: [{
+      data: wfRanges,
+      backgroundColor: wfColors,
+      borderRadius: 3,
+      barPercentage: 0.62,
+      categoryPercentage: 0.8
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: (ctx) => {
+            const [lo, hi] = ctx.raw;
+            const delta = (hi - lo).toFixed(1);
+            return `${ctx.label}: ${delta >= 0 ? '+' : ''}${delta}億円`;
+          }
+        }
+      },
+      datalabels: {
+        color: (ctx) => {
+          const idx = ctx.dataIndex;
+          return (idx === 0 || idx === wfRanges.length - 1) ? '#444444' : '#ffffff';
+        },
+        anchor: (ctx) => {
+          const idx = ctx.dataIndex;
+          return (idx === 0 || idx === wfRanges.length - 1) ? 'end' : 'center';
+        },
+        align: (ctx) => {
+          const idx = ctx.dataIndex;
+          return (idx === 0 || idx === wfRanges.length - 1) ? 'top' : 'center';
+        },
+        font: { size: 11, weight: '600' },
+        formatter: (value, ctx) => {
+          const idx = ctx.dataIndex;
+          const [lo, hi] = value;
+          if (idx === 0 || idx === wfRanges.length - 1) {
+            return `${hi.toFixed(1)}億`;
+          }
+          const delta = hi - lo;
+          return `${delta >= 0 ? '+' : ''}${delta.toFixed(1)}`;
+        }
+      }
+    },
+    scales: {
+      x: { ticks: { autoSkip: false, font: { size: 10.5 } }, grid: { display: false } },
+      y: {
+        min: 118,
+        max: 130,
+        ticks: { font: { size: 10.5 } },
+        grid: { color: '#EEF0F3' }
+      }
+    }
+  }
+});
+
+// ---------- Card 4: top movers ----------
+const upMovers = [
+  { name: '顧客G社', amount: 1.2, share: 15.0 },
+  { name: '顧客D社', amount: 0.9, share: 11.3 },
+  { name: '顧客K社', amount: 0.7, share: 8.8 },
+  { name: '顧客M社', amount: 0.6, share: 7.5 },
+  { name: '顧客R社', amount: 0.5, share: 6.3 }
+];
+const downMovers = [
+  { name: '顧客N社', amount: -0.6, share: 14.6 },
+  { name: '顧客P社', amount: -0.5, share: 12.2 },
+  { name: '顧客H社', amount: -0.4, share: 9.8 },
+  { name: '顧客J社', amount: -0.35, share: 8.5 },
+  { name: '顧客T社', amount: -0.3, share: 7.3 }
+];
+
+function renderMovers(containerId, rows, type) {
+  const el = document.getElementById(containerId);
+  const maxShare = Math.max(...rows.map(r => r.share));
+  el.innerHTML = rows.map(r => `
+    <div class="mover-row">
+      <div class="mover-top-line">
+        <span class="mover-name">${r.name}</span>
+        <span class="mover-amount ${type === 'up' ? 'pos' : 'neg'}">${r.amount > 0 ? '+' : ''}${r.amount}億</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill ${type}" style="width:${(r.share / maxShare * 100).toFixed(0)}%;"></div>
+      </div>
+      <div class="mover-share">構成比 ${r.share}%</div>
+    </div>
+  `).join('');
+}
+renderMovers('upMovers', upMovers, 'up');
+renderMovers('downMovers', downMovers, 'down');
+</script>
+
+</body>
+</html>
